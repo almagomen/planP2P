@@ -155,7 +155,7 @@ function writeJson(file: string, data: unknown): void {
 function loadConfig() {
   const cfg = readJson<Record<string, unknown>>(path.join(ROOT, 'config.json'), {});
   return {
-    host: String(process.env.HOST || cfg.host || '0.0.0.0'),
+    host: String(process.env.HOST || cfg.host || '127.0.0.1'),
     port: Number(process.env.PORT || cfg.port || 3000),
     apiKey: String(process.env.BINANCE_API_KEY || cfg.apiKey || ''),
     apiSecret: String(process.env.BINANCE_API_SECRET || cfg.apiSecret || ''),

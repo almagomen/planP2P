@@ -1,3 +1,4 @@
+import './src/server/env';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +31,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cfg = getServerConfig();
 const PORT = Number(process.env.PORT || cfg.port || 3000);
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1';
 
 const app = express();
 app.set('trust proxy', true);
@@ -306,7 +307,8 @@ setInterval(() => {
 }, 20000);
 
 async function startServer() {
-  if (process.env.NODE_ENV === 'production') {
+  const isProduction = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+  if (isProduction) {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('/{*splat}', (_req: Request, res: Response) => {

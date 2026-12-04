@@ -1,171 +1,175 @@
 # PlanP2P
 
-Planificador local para operar USDT/VES en Binance P2P con Banco de Venezuela.
+Centro de mando local para operar USDT/VES en Binance P2P, pensado para Banco de Venezuela.
 
-Lee tus saldos, el libro P2P y tus anuncios; calcula el ticket, el colchón, los límites y los precios que más rinden con lo que tenés ahora. No ejecuta nada: te muestra los pasos y verifica cada cambio contra Binance antes de darlo por hecho.
+Lee saldos, libro, anuncios e historial; calcula precios, ticket, límites y colchón; muestra la fase y los pasos, y verifica cada cambio contra Binance. No crea ni completa órdenes P2P ni retira fondos.
 
-- Un solo proceso Node, sin dependencias.
-- Interfaz web en español.
-- Funciona en Windows, Linux y macOS con Node 20 o superior.
-- Los datos quedan en tu máquina.
+- React 19 + Vite 8 + Express 5 + TypeScript.
+- Un solo proceso Node, con Vite embebido en desarrollo.
+- Interfaz web en español, responsive.
+- Datos aislados por modo: `data/real` y `data/demo`.
+- Node 20 o superior.
 
-## Arranque
+## Arranque rápido
 
 ```bash
+npm install
+npm run dev
+```
+
+Abrí `http://127.0.0.1:3000`.
+
+Sin claves guardadas, arranca en **Modo Demo** con saldos, anuncios y libro simulados. Para pasar a real: **Conexión API → Modo Real**, cargá la API key y el secret, y guardá.
+
+### Producción local
+
+```bash
+npm run build
 npm start
 ```
 
-Abrí `http://127.0.0.1:8787`.
+`start` sirve `dist/` ya compilado. `dev` usa Vite en modo middleware y no necesita build.
 
-La primera vez no hay claves. Entrá a **Claves API y cookie de anuncios**, cargá las credenciales y tocá **Guardar y probar**.
-
-Para probar sin tocar la cuenta real:
+### Demo forzada
 
 ```bash
 npm run demo
 ```
 
-El modo demo usa saldos y anuncios simulados, pero lee el libro P2P real. Guarda sus datos aparte, en `data/demo/`, así no contamina la operación real.
+Ignora las claves guardadas y usa el simulador. Los datos quedan en `data/demo/`.
 
-## Credenciales
+## Configuración
 
-### API de Binance
+### Por interfaz
 
-Creá una clave en **Binance → Perfil → API Management**.
+Es el camino normal. En **Conexión API**:
 
-- Habilitá **Enable Reading**.
-- No habilites trading, retiros ni transferencias.
-- Si usás restricción por IP, agregá la IP pública de tu conexión.
+- **API key** y **API secret** de Binance.
+- **Apodo público P2P** (nickname): sirve para excluir tus propios anuncios del libro y detectar tu posición.
+- **Guardar y probar conexión** valida Spot, Funding, historial C2C y restricciones de la clave.
 
-PlanP2P usa estas lecturas firmadas:
+Las claves se guardan en `data/real/credentials.json` en texto plano, solo en tu disco.
 
-| Dato | Endpoint |
+### Por `.env` o `config.json`
+
+El servidor lee `.env` al arrancar. Copiá `.env.example` a `.env`:
+
+```ini
+HOST=127.0.0.1
+PORT=3000
+BINANCE_API_KEY=
+BINANCE_API_SECRET=
+BINANCE_P2P_NICKNAME=
+DEMO=0
+```
+
+También acepta `config.json` en la raíz, con las mismas claves que `config.example.json`. El entorno pisa al archivo.
+
+Variables útiles:
+
+| Variable | Uso |
 |---|---|
-| Spot USDT | `GET /api/v3/account` |
-| Funding USDT | `POST /sapi/v1/asset/get-funding-asset` |
-| Historial P2P | `GET /sapi/v1/c2c/orderMatch/listUserOrderHistory` |
+| `HOST` | Interfaz de escucha. Por defecto `127.0.0.1` |
+| `PORT` | Puerto. Por defecto `3000` |
+| `DEMO=1` | Fuerza modo demo |
+| `NODE_ENV=production` | Sirve `dist/` en vez de Vite |
 
-La comisión se detecta de las órdenes completadas. Si todavía no hay órdenes con comisión, se usa una estimación del 0,25 % por lado.
+### Permisos de la API
 
-### Cookie de anuncios (opcional)
+En **Binance → Perfil → API Management**:
 
-Sirve para leer tus anuncios activos y verificar precios, mínimos y máximos sin que los cargues a mano.
+- **Enable Reading**: obligatorio.
+- **Enable Universal Transfer** o transferencia Spot/Funding: solo si vas a usar el botón de transferencia.
+- **Enable Withdrawals**: no hace falta; dejala apagada.
+- Si usás restricción por IP, agregá la IP de tu conexión.
 
-1. Abrí `https://p2p.binance.com` con la sesión iniciada.
-2. Abrí las herramientas de desarrollo del navegador (F12) → **Network**.
-3. Recargá y hacé clic en cualquier pedido a `p2p.binance.com`.
-4. Copiá el valor completo del encabezado `Cookie` y pegalo en Configuración.
+La clave se valida contra `/api/v3/account`, Funding, historial C2C y `/sapi/v1/account/apiRestrictions`.
 
-La cookie vence. Si deja de funcionar, el planificador pasa a verificación manual: te pide que confirmes que aplicaste los cambios y esa confirmación se invalida sola si el plan cambia.
+## Qué hace
 
-## Qué calcula
+### Centro de Mando
 
-Cada variable se ajusta sola al libro y a tus saldos. El botón **AUTO** la congela: pasa a **FIJO**, la podés editar, y el resto se recalcula alrededor de ese valor.
+- **Iniciar flujo y verificaciones**: activa el planificador, arranca la jornada y empieza a iterar.
+- **Detener flujo**: vuelve a modo espera; sigue leyendo el mercado sin tocar anuncios.
+- **Pausa de emergencia**: detiene el flujo y, si la cuenta lo permite, pasa los anuncios a Offline.
+- **Cierre controlado**: termina la jornada en USDT o en VES, pausando la punta que corresponde.
+- **Siguiente iteración**: fuerza un tick manual.
+- **Intervalo**: segundos entre iteraciones.
+- **Tope operativo USDT**: limita el capital de la jornada sin tocar el saldo real.
 
-| Variable | Criterio automático |
-|---|---|
-| Ticket | Lo que permiten el Funding libre, el VES disponible y la profundidad del libro |
-| Colchón | Una vuelta completa, para poder sostener las dos puntas publicadas |
-| Mínimo del anuncio | 20 % del ticket |
-| Máximo del anuncio | Una vuelta, la profundidad del libro y el VES disponible |
-| Spread objetivo | Percentil 30 del margen neto reciente; al inicio, 0,05 % del precio |
-| Comisión | Detectada de tus órdenes completadas |
+Fases principales: `ESPERA`, `CONECTAR`, `SIN_MERCADO`, `CREAR_ANUNCIOS`, `VERIFICAR`, `CORREGIR`, `FALTAN_FONDOS`, `ARMAR_COLCHON`, `MOVER_SPOT`, `ARMAR_USDT`, `SIN_MARGEN`, `PAUSADO_RIESGO`, `CERRANDO_USDT`, `CERRANDO_VES`, `CICLO`.
 
-El precio de venta se ubica un centavo debajo del mejor ask; el de compra, un centavo arriba del mejor bid. El margen neto descuenta las dos comisiones.
+### Libro P2P
 
-## Cómo se usa
+- Mejor ask/bid, profundidad y spread por método de pago.
+- Filtra anuncios basura: precio anómalo, poca capacidad y tus propios anuncios.
+- Posicionamiento de tus anuncios: rank, precio y cuánto te superan.
+- Comparativa entre Banco de Venezuela, Pago Móvil, Banesco, Mercantil, Provincial, Bancamiga y mercado general.
 
-1. Cargá el saldo real de tu cuenta Banco de Venezuela en **VES en BDV** y tocá **Reconciliar**. Es el único dato que Binance no puede leer.
-2. Revisá **Qué hacer ahora**. Los pasos están ordenados y cada uno tiene su control en **Verificación**.
-3. Aplicá los cambios en Binance. PlanP2P no publica ni mueve fondos.
-4. Tocá **Verificar ahora** o esperá el tick de 5 segundos. El plan avanza solo cuando el control correspondiente queda en verde.
-5. Cuando todo esté en verde, tocá **Iniciar jornada**. Desde ese momento se mide la ganancia real contra la equity inicial.
+### Estrategia
 
-### Fases
+- Perfiles: `optimal_top5`, `aggressive`, `balanced`, `conservative`.
+- Ticket, colchón, mínimo, máximo, spread objetivo y comisión con ajuste automático.
+- Cada variable tiene lock: al fijarla, el resto se recalcula alrededor.
+- Banco operativo fijo o `AUTO_BEST` para elegir el mejor par de punta y contrapunta.
+- Proyección por vuelta, cuatro vueltas y diez vueltas.
 
-| Fase | Qué significa |
-|---|---|
-| `CONECTAR` | Faltan claves API |
-| `SIN_MERCADO` | No hay libro P2P de Banco de Venezuela |
-| `SIN_DATOS` | Binance no responde o la clave no tiene permisos |
-| `VERIFICAR` | No se pueden leer los anuncios; hace falta cookie o confirmación manual |
-| `CORREGIR` | Los anuncios no coinciden con el precio o los límites |
-| `FALTAN_FONDOS` | No alcanza para el ticket mínimo |
-| `ARMAR_COLCHON` | Hay que vender USDT para juntar el VES del colchón |
-| `MOVER_SPOT` | El USDT está en Spot y hace falta en Funding |
-| `ARMAR_USDT` | Hay que comprar USDT antes de empezar |
-| `SIN_MARGEN` | El spread no cubre las comisiones o no llega al objetivo |
-| `CICLO` | Todo verificado; se puede operar |
+### Flujo y Analítica
 
-## Registro y jornada
+- Equity, P&L, órdenes, volumen, comisión y spread realizado de la jornada.
+- Historial de mercado y curvas de margen neto contra objetivo.
+- Registro de entradas, salidas y transferencias Spot ↔ Funding.
+- Reconciliación manual del saldo VES de BDV; la diferencia queda como flujo externo.
 
-- El saldo inicial no se resetea. La primera lectura de Spot y Funding queda como base.
-- Las órdenes completadas se aplican al registro una sola vez.
-- Las transferencias Spot ↔ Funding se detectan y no cuentan como ganancia.
-- Las entradas y salidas externas de USDT o VES quedan en el registro y se descuentan del P&L.
-- Si reconciliás el VES después de una orden, la orden no vuelve a mover el registro VES.
-- La jornada guarda la equity de inicio, las órdenes, el volumen, la comisión y el spread realizado.
+## Anuncios y control
+
+- En cuentas regulares, la lectura de anuncios es por libro público y apodo. El cambio de estado se hace a mano en Binance P2P; el planificador detecta el cambio.
+- En cuentas SAPI merchant, puede cambiar el estado de los anuncios por API.
+- La transferencia Spot ↔ Funding se ejecuta por API si la clave tiene permiso.
+- No publica anuncios, no acepta órdenes, no libera órdenes y no retira.
 
 ## Datos
 
 ```text
 data/
   real/
-    credentials.json   claves API y cookie
-    inputs.json        valores y bloqueos
-    ledger.json        base, órdenes, flujos y saldo VES
-    session.json       jornada activa o cerrada
+    credentials.json
+    inputs.json
+    ledger.json
+    session.json
   demo/
-    ...                mismos archivos, aislados
+    inputs.json
+    ledger.json
+    session.json
 ```
 
-`data/` está en `.gitignore`. Las credenciales se guardan en texto plano en tu disco; no se envían a ningún lado que no sea Binance.
+`data/`, `.env`, `dist/` y `node_modules/` están en `.gitignore`.
 
-## Variables de entorno
+## Scripts
 
-| Variable | Uso |
+| Comando | Qué hace |
 |---|---|
-| `HOST` | Interfaz de escucha. Por defecto `127.0.0.1` |
-| `PORT` | Puerto. Por defecto `8787` |
-| `BINANCE_API_KEY` | Clave API, pisa la guardada |
-| `BINANCE_API_SECRET` | Secret, pisa el guardado |
-| `BINANCE_P2P_COOKIE` | Cookie de anuncios, pisa la guardada |
-| `DEMO=1` | Modo demo, equivale a `--demo` |
-
-También se puede usar un `config.json` en la raíz:
-
-```json
-{
-  "host": "127.0.0.1",
-  "port": 8787,
-  "apiKey": "",
-  "apiSecret": "",
-  "p2pCookie": "",
-  "demo": false
-}
-```
-
-## Lo que no hace
-
-- No publica anuncios.
-- No crea, cancela ni completa órdenes.
-- No transfiere entre Spot y Funding.
-- No lee tu cuenta bancaria.
-- No garantiza que una orden se llene.
-
-El planificador lee, calcula y verifica. La plata la movés vos.
+| `npm run dev` | Servidor con Vite middleware |
+| `npm run build` | Compila el cliente a `dist/` |
+| `npm start` | Servidor de producción sobre `dist/` |
+| `npm run demo` | Fuerza modo demo |
+| `npm run lint` | TypeScript sin emitir |
+| `npm test` | Tests de estrategia y libro |
 
 ## Estructura
 
 ```text
+server.ts              Express, SSE, API local y arranque
 src/
-  binance.mjs   endpoints firmados, libro P2P y anuncios
-  engine.mjs    cálculo, registro, verificaciones y jornada
-  server.mjs    HTTP, SSE y API local
-public/
-  index.html
-  app.js
-  style.css
+  App.tsx              Shell, navegación y estado global
+  components/          Centro de Mando, Libro, Estrategia, Analítica, API
+  server/
+    binance.ts         Endpoints firmados y libro P2P
+    engine.ts          Estado, tick, ledger, jornada, anuncios, transferencias
+    strategy.ts        Cálculo de precios, ticket, perfiles y filtros
+    env.ts             Carga de .env
+    strategy.test.ts   Tests
+  shared/types.ts      Contratos compartidos
 ```
 
 ## Licencia
