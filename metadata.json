@@ -1,0 +1,5 @@
+{
+  "name": "PlanP2P — Market Making USDT/VES",
+  "description": "Centro de mando para operar USDT/VES en Binance P2P (Banco de Venezuela) con estrategia adaptable Top 5, protección automática de anuncios, utilidades oficiales de API Binance y vista del libro con posicionamiento en vivo.",
+  "requestFramePermissions": []
+}
