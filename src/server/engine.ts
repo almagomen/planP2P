@@ -993,8 +993,18 @@ async function syncOrders(force = false): Promise<OrderRecord[]> {
 }
 
 function initAndReconcileBalances(): void {
+  if (!state.account.spot || !state.account.funding) return;
+  if (!state.ledger.expected) {
+    state.ledger.expected = {
+      spot: state.account.spot.total,
+      funding: state.account.funding.total,
+      ves: Number(state.values.ves || 0),
+    };
+    state.ledger.balancesInit = true;
+    state.ledgerDirty = true;
+    return;
+  }
   const e = state.ledger.expected;
-  if (!e || !state.account.spot || !state.account.funding) return;
   if (!state.ledger.balancesInit) {
     e.spot = state.account.spot.total;
     e.funding = state.account.funding.total;
@@ -1462,12 +1472,20 @@ export function setInputs(payload: {
 export function reconcileVes(real: number): AppState {
   const n = Number(real);
   if (!Number.isFinite(n) || n < 0) return getState();
-  const e = state.ledger.expected;
-  if (!e) return getState();
-  const diff = n - e.ves;
-  if (Math.abs(diff) >= 1) {
-    const m = midPrice();
-    logFlow('VES', diff, m > 0 ? diff / m : 0, diff > 0 ? 'entrada' : 'salida', 'Reconciliación BDV');
+  const created = !state.ledger.expected;
+  const e =
+    state.ledger.expected ??
+    (state.ledger.expected = {
+      spot: state.account.spot?.total ?? 0,
+      funding: state.account.funding?.total ?? 0,
+      ves: 0,
+    });
+  if (!created) {
+    const diff = n - e.ves;
+    if (Math.abs(diff) >= 1) {
+      const m = midPrice();
+      logFlow('VES', diff, m > 0 ? diff / m : 0, diff > 0 ? 'entrada' : 'salida', 'Reconciliación BDV');
+    }
   }
   e.ves = n;
   state.values.ves = n;
@@ -1657,6 +1675,10 @@ export async function switchMode(demo: boolean): Promise<AppState> {
   if (demo) {
     initDemoState();
   } else {
+    if (!state.ledger.expected) {
+      state.ledger.expected = { spot: 0, funding: 0, ves: Number(state.values.ves || 0) };
+      state.ledger.balancesInit = false;
+    }
     state.adControlMode = 'assisted_public_book';
     state.account.spot = null;
     state.account.funding = null;
