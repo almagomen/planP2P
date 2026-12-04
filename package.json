@@ -1,0 +1,20 @@
+{
+  "name": "planp2p",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Planificador local P2P USDT/VES sobre Binance, para Banco de Venezuela",
+  "license": "MIT",
+  "author": "almagomen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/almagomen/planP2P.git"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "demo": "node src/server.mjs --demo"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

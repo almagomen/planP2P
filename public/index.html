@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlanP2P · USDT/VES · Binance</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230e1822'/%3E%3Ctext x='50' y='66' font-size='40' text-anchor='middle' fill='%238fd3ff' font-family='Arial' font-weight='bold'%3EP2P%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">P2P</div>
+    <div>
+      <h1>PlanP2P</h1>
+      <p>USDT/VES · Banco de Venezuela</p>
+    </div>
+  </div>
+  <div class="status">
+    <span class="pill" id="pillBook"><i class="dot" id="dotBook"></i><span id="txtBook">libro...</span></span>
+    <span class="pill" id="pillApi"><i class="dot" id="dotApi"></i><span id="txtApi">API...</span></span>
+    <span class="pill" id="pillAds"><i class="dot" id="dotAds"></i><span id="txtAds">anuncios...</span></span>
+    <span class="pill demo hidden" id="demoBadge">MODO DEMO</span>
+    <span class="tick" id="tickNo">tick 0</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-top">
+      <span class="phase" id="phase">...</span>
+      <span class="muted" id="lastTick">-</span>
+    </div>
+    <h2 id="headline">Leyendo el libro, tus saldos y tus anuncios...</h2>
+    <div class="chips" id="chips"></div>
+    <div class="hero-actions">
+      <button id="btnVerify" class="primary">Verificar ahora</button>
+      <button id="btnConfig" class="ghost">Configuración</button>
+      <button id="btnAck" class="ghost hidden">Confirmo que apliqué los cambios</button>
+      <button id="btnDemoApply" class="ghost hidden">Aplicar cambios (demo)</button>
+    </div>
+  </section>
+
+  <section class="panel" id="stepsPanel">
+    <div class="panel-head">
+      <h2>Qué hacer ahora</h2>
+      <span class="muted">Se recalcula con el libro, tus saldos y tus anuncios</span>
+    </div>
+    <ol id="steps" class="steps"></ol>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Jornada</h2>
+      <div class="actions">
+        <button id="btnStart" class="primary">Iniciar jornada</button>
+        <button id="btnStop" class="ghost">Cerrar jornada</button>
+      </div>
+    </div>
+    <div id="sessionBody" class="session-body">
+      <p class="muted">Todavía no empezaste. Reconciliá el saldo VES y tocá "Iniciar jornada".</p>
+    </div>
+  </section>
+
+  <section class="grid four">
+    <article class="card">
+      <span class="card-label">Ticket automático</span>
+      <b class="big" id="cardTicket">-</b>
+      <small id="cardTicketWhy">-</small>
+    </article>
+    <article class="card">
+      <span class="card-label">Colchón mínimo</span>
+      <b class="big" id="cardBuffer">-</b>
+      <small id="cardBufferWhy">-</small>
+    </article>
+    <article class="card">
+      <span class="card-label">Límites del anuncio</span>
+      <b class="big" id="cardLimits">-</b>
+      <small id="cardLimitsWhy">-</small>
+    </article>
+    <article class="card">
+      <span class="card-label">Neto por vuelta</span>
+      <b class="big ok" id="cardNet">-</b>
+      <small id="cardNetWhy">-</small>
+    </article>
+  </section>
+
+  <section class="grid two">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Variables</h2>
+        <button id="btnReset" class="ghost small">Restaurar</button>
+      </div>
+      <p class="muted tight">Cada variable calcula sola. El botón AUTO la bloquea si querés mantenerla fija; el resto se adapta.</p>
+
+      <div class="field ves-field">
+        <div class="field-head">
+          <span>VES en BDV</span>
+          <span class="tag ledger">REGISTRO</span>
+        </div>
+        <div class="ves-row">
+          <input id="inVes" type="number" step="1000" min="0">
+          <button id="btnVes" class="ghost">Reconciliar</button>
+        </div>
+        <small id="vesNote">Se calcula con las órdenes y los ajustes. Esperá a que la orden figure en el historial antes de reconciliar.</small>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Ticket por operación</span>
+          <button class="lock" id="lkTicket" data-lock="ticketVes" aria-pressed="false">AUTO</button>
+        </div>
+        <input id="inTicket" type="number" step="1000" min="0">
+        <small id="whyTicket">-</small>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Colchón mínimo VES</span>
+          <button class="lock" id="lkBuffer" data-lock="bufferMin" aria-pressed="false">AUTO</button>
+        </div>
+        <input id="inBuffer" type="number" step="1000" min="0">
+        <small id="whyBuffer">-</small>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Spread objetivo neto</span>
+          <button class="lock" id="lkSpread" data-lock="spreadTarget" aria-pressed="false">AUTO</button>
+        </div>
+        <input id="inSpread" type="number" step="0.01" min="0">
+        <small id="whySpread">-</small>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Comisión Binance %</span>
+          <button class="lock" id="lkFee" data-lock="feePct" aria-pressed="false">AUTO</button>
+        </div>
+        <input id="inFee" type="number" step="0.01" min="0" max="5">
+        <small id="whyFee">-</small>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Mínimo del anuncio VES</span>
+          <button class="lock" id="lkAdMin" data-lock="adMinVes" aria-pressed="false">AUTO</button>
+        </div>
+        <input id="inAdMin" type="number" step="1000" min="0">
+        <small id="whyAdMin">-</small>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Máximo del anuncio VES</span>
+          <button class="lock" id="lkAdMax" data-lock="adMaxVes" aria-pressed="false">AUTO</button>
+        </div>
+        <input id="inAdMax" type="number" step="1000" min="0">
+        <small id="whyAdMax">-</small>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Saldos leídos por API</h2>
+        <span class="muted">Binance</span>
+      </div>
+      <div class="rows">
+        <div class="row"><span>Spot USDT</span><b id="spotOut">-</b></div>
+        <div class="row"><span>Funding libre</span><b id="fundFreeOut">-</b></div>
+        <div class="row"><span>Funding congelado</span><b id="fundFreezeOut">-</b></div>
+        <div class="row"><span>Total USDT</span><b id="totalUsdtOut">-</b></div>
+        <div class="row"><span>Equity estimada</span><b id="equityOut">-</b></div>
+      </div>
+      <div class="sep"></div>
+      <div class="rows">
+        <div class="row"><span>VES del registro</span><b id="vesOut">-</b></div>
+        <div class="row"><span>VES por USDT (mid)</span><b id="midOut">-</b></div>
+        <div class="row"><span>Profundidad del libro</span><b id="depthOut">-</b></div>
+        <div class="row"><span>Vueltas de inventario</span><b id="turnsOut">-</b></div>
+      </div>
+      <div class="sep"></div>
+      <div class="rows">
+        <div class="row"><span>Spot</span><span id="spotState" class="state">-</span></div>
+        <div class="row"><span>Funding</span><span id="fundState" class="state">-</span></div>
+        <div class="row"><span>Historial C2C</span><span id="ordersState" class="state">-</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Propuesta de anuncios</h2>
+      <span class="muted" id="proposalMode">-</span>
+    </div>
+    <div class="proposal">
+      <div class="prop sell">
+        <span>VENTA</span>
+        <b id="propSell">-</b>
+        <small id="propSellQty">-</small>
+        <small id="propSellLimits">-</small>
+      </div>
+      <div class="prop buy">
+        <span>COMPRA</span>
+        <b id="propBuy">-</b>
+        <small id="propBuyQty">-</small>
+        <small id="propBuyLimits">-</small>
+      </div>
+      <div class="prop">
+        <span>NETO POR VUELTA</span>
+        <b id="propNet">-</b>
+        <small id="propNetUsdt">-</small>
+        <small id="propTicket">-</small>
+      </div>
+      <div class="prop">
+        <span>PROYECCIÓN 10 VUELTAS</span>
+        <b id="propTen">-</b>
+        <small id="propTenUsdt">-</small>
+        <small>Referencia, no promesa</small>
+      </div>
+    </div>
+    <div class="fee-line">
+      <span>Bruto <b id="feeGross">-</b></span>
+      <span>Comisión Binance <b id="feeBinance">-</b></span>
+      <span>Comisión por lado <b id="feePctOut">-</b></span>
+      <span>Neto <b id="feeNet" class="net">-</b></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Verificación</h2>
+      <span class="muted">Cada paso se confirma con datos, no con la palabra</span>
+    </div>
+    <table class="table checks">
+      <thead><tr><th>Control</th><th>Estado</th><th>Dato</th><th>Leído</th></tr></thead>
+      <tbody id="checksBody"></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Anuncios publicados</h2>
+      <span class="muted" id="adsHint">-</span>
+    </div>
+    <table class="table">
+      <thead><tr><th>Lado</th><th>Precio</th><th>Debería ser</th><th>Ajuste</th><th>Cantidad</th><th>Mín / Máx VES</th></tr></thead>
+      <tbody id="adsBody"><tr><td colspan="6" class="empty">Sin anuncios.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Libro P2P · Banco de Venezuela</h2>
+      <span class="muted" id="bookTime">-</span>
+    </div>
+    <div class="book-grid">
+      <div>
+        <h3>Ventas (te venden USDT)</h3>
+        <table class="table compact">
+          <thead><tr><th>Precio</th><th>Mín</th><th>Máx</th><th>Capacidad</th></tr></thead>
+          <tbody id="asksBody"><tr><td colspan="4" class="empty">-</td></tr></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Compras (te compran USDT)</h3>
+        <table class="table compact">
+          <thead><tr><th>Precio</th><th>Mín</th><th>Máx</th><th>Capacidad</th></tr></thead>
+          <tbody id="bidsBody"><tr><td colspan="4" class="empty">-</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="best">
+      <span>Mejor combinación para tu ticket</span>
+      <b id="bestRow">-</b>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Spread bruto vs tu margen neto</h2>
+      <span class="muted">Últimas 150 lecturas</span>
+    </div>
+    <svg id="chart" viewBox="0 0 900 220" preserveAspectRatio="none"></svg>
+    <div class="legend"><span class="lg net"></span> margen neto <span class="lg target"></span> objetivo</div>
+  </section>
+
+  <section class="grid two">
+    <div class="panel">
+      <h2>Órdenes P2P</h2>
+      <table class="table compact">
+        <thead><tr><th>Hora</th><th>Lado</th><th>USDT</th><th>Precio</th><th>Comisión</th><th>Estado</th></tr></thead>
+        <tbody id="ordersBody"><tr><td colspan="6" class="empty">Sin órdenes.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Registro de entradas y salidas</h2>
+      <table class="table compact">
+        <thead><tr><th>Hora</th><th>Tipo</th><th>Monto</th><th>Nota</th></tr></thead>
+        <tbody id="flowsBody"><tr><td colspan="4" class="empty">Sin movimientos.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="panel creds" id="credsPanel">
+    <summary>
+      <span>Claves API y cookie de anuncios</span>
+      <span class="state" id="credStatus">sin configurar</span>
+    </summary>
+    <div class="cred-body">
+      <p class="muted tight">Binance: API Management → permisos de lectura de Spot y Funding. No des trading ni retiros. La cookie de p2p.binance.com solo se usa para leer tus anuncios.</p>
+      <div class="cred-grid">
+        <label>
+          <span>API key</span>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="vacío = mantener la guardada">
+        </label>
+        <label>
+          <span>API secret</span>
+          <input id="apiSecret" type="password" autocomplete="off" placeholder="vacío = mantener el guardado">
+        </label>
+        <label class="wide">
+          <span>Cookie de p2p.binance.com (opcional, para leer tus anuncios)</span>
+          <textarea id="p2pCookie" rows="2" placeholder="vacío = mantener la guardada"></textarea>
+        </label>
+      </div>
+      <div class="cred-actions">
+        <button id="btnSaveCreds" class="primary">Guardar y probar</button>
+        <button id="btnTestCreds" class="ghost">Probar</button>
+        <button id="btnClearCookie" class="ghost">Borrar cookie</button>
+        <button id="btnClearCreds" class="ghost danger">Borrar claves</button>
+      </div>
+      <pre id="credOut" class="cred-out hidden"></pre>
+    </div>
+  </details>
+
+  <section class="panel">
+    <h2>Eventos</h2>
+    <ul id="log" class="log"></ul>
+  </section>
+
+  <footer>
+    <p>PlanP2P lee Binance y propone. No publica, no cambia precios, no paga. Las órdenes y los anuncios los aplicás vos.</p>
+  </footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
