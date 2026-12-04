@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, Pause, Play } from 'lucide-react';
 import type { AdIssue, AdSide, AppState, OwnAd } from '../shared/types';
 import { fmtNum, fmtPrice, fmtVes, PROFILE_META } from '../client/format';
+import { copyNumber } from '../shared/format';
 
 interface AdBlueprintCardsProps {
   state: AppState;
@@ -129,7 +130,7 @@ export const AdBlueprintCards: React.FC<AdBlueprintCardsProps> = ({
                     };
 
           const vsTopFormatted = `${c.vsTopVes >= 0 ? '+' : ''}${c.vsTopVes.toFixed(2)} Bs. vs Top`;
-          const priceStr = c.targetPrice != null ? c.targetPrice.toFixed(2) : '';
+          const priceStr = c.targetPrice != null ? copyNumber(c.targetPrice) : '';
 
           return (
             <div
@@ -276,7 +277,7 @@ export const AdBlueprintCards: React.FC<AdBlueprintCardsProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={() => copyText(`${c.side}-usdt`, c.targetUsdt.toFixed(2))}
+                          onClick={() => copyText(`${c.side}-usdt`, copyNumber(c.targetUsdt))}
                           aria-label={`Copiar cantidad ${c.side === 'SELL' ? 'venta' : 'compra'}`}
                           className="text-[11px] font-medium text-amber-400 hover:text-amber-300 cursor-pointer"
                         >
@@ -305,7 +306,7 @@ export const AdBlueprintCards: React.FC<AdBlueprintCardsProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={() => copyText(`${c.side}-min`, String(Math.round(c.targetMinVes)))}
+                          onClick={() => copyText(`${c.side}-min`, copyNumber(Math.round(c.targetMinVes), 0))}
                           aria-label={`Copiar mínimo ${c.side === 'SELL' ? 'venta' : 'compra'}`}
                           className="text-[11px] font-medium text-amber-400 hover:text-amber-300 cursor-pointer"
                         >
@@ -334,7 +335,7 @@ export const AdBlueprintCards: React.FC<AdBlueprintCardsProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={() => copyText(`${c.side}-max`, String(Math.round(c.targetMaxVes)))}
+                          onClick={() => copyText(`${c.side}-max`, copyNumber(Math.round(c.targetMaxVes), 0))}
                           aria-label={`Copiar máximo ${c.side === 'SELL' ? 'venta' : 'compra'}`}
                           className="text-[11px] font-medium text-amber-400 hover:text-amber-300 cursor-pointer"
                         >

@@ -24,6 +24,7 @@ import type {
   Top5Candidate,
   WindDownTarget,
 } from '../shared/types';
+import { copyNumber } from '../shared/format';
 
 export const MIN_TICKET = 10000;
 export const MIN_BUFFER = 10000;
@@ -1460,8 +1461,8 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           : {
               side: 'BUY',
               copyValues: [
-                { label: 'Precio compra', value: buyPrice.toFixed(2) },
-                { label: 'USDT a recomprar', value: buyAdUsdt.toFixed(2) },
+                { label: 'Precio compra', value: copyNumber(buyPrice) },
+                { label: 'USDT a recomprar', value: copyNumber(buyAdUsdt) },
               ],
             }
       );
@@ -1480,8 +1481,8 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           : {
               side: 'SELL',
               copyValues: [
-                { label: 'Precio venta', value: sellPrice.toFixed(2) },
-                { label: 'USDT a vender', value: sellAdUsdt.toFixed(2) },
+                { label: 'Precio venta', value: copyNumber(sellPrice) },
+                { label: 'USDT a vender', value: copyNumber(sellAdUsdt) },
               ],
             }
       );
@@ -1506,8 +1507,8 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           {
             side: 'SELL',
             copyValues: [
-              { label: 'Precio', value: sellPrice.toFixed(2) },
-              { label: 'Cantidad USDT', value: sellAdUsdt.toFixed(2) },
+              { label: 'Precio', value: copyNumber(sellPrice) },
+              { label: 'Cantidad USDT', value: copyNumber(sellAdUsdt) },
               { label: 'Mín VES', value: String(Math.round(adMin)) },
               { label: 'Máx VES', value: String(Math.round(adMax)) },
             ],
@@ -1522,8 +1523,8 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           {
             side: 'SELL',
             copyValues: [
-              { label: 'Precio', value: sellPrice.toFixed(2) },
-              { label: 'Cantidad USDT', value: sellAdUsdt.toFixed(2) },
+              { label: 'Precio', value: copyNumber(sellPrice) },
+              { label: 'Cantidad USDT', value: copyNumber(sellAdUsdt) },
               { label: 'Mín VES', value: String(Math.round(adMin)) },
               { label: 'Máx VES', value: String(Math.round(adMax)) },
             ],
@@ -1548,8 +1549,8 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           {
             side: 'BUY',
             copyValues: [
-              { label: 'Precio', value: buyPrice.toFixed(2) },
-              { label: 'Cantidad USDT', value: buyAdUsdt.toFixed(2) },
+              { label: 'Precio', value: copyNumber(buyPrice) },
+              { label: 'Cantidad USDT', value: copyNumber(buyAdUsdt) },
               { label: 'Mín VES', value: String(Math.round(adMin)) },
               { label: 'Máx VES', value: String(Math.round(adMax)) },
             ],
@@ -1564,8 +1565,8 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           {
             side: 'BUY',
             copyValues: [
-              { label: 'Precio', value: buyPrice.toFixed(2) },
-              { label: 'Cantidad USDT', value: buyAdUsdt.toFixed(2) },
+              { label: 'Precio', value: copyNumber(buyPrice) },
+              { label: 'Cantidad USDT', value: copyNumber(buyAdUsdt) },
               { label: 'Mín VES', value: String(Math.round(adMin)) },
               { label: 'Máx VES', value: String(Math.round(adMax)) },
             ],
@@ -1590,7 +1591,7 @@ export function computeStrategyPlan(input: ComputePlanInput): ComputedPlanResult
           `Transferir ${fmtUsdt(Math.min(gap, spotFree))} USDT de Spot a Funding`,
           'Podés ejecutar la transferencia directa desde el panel Spot ↔ Funding en esta pantalla.',
           'moverSpot',
-          { copyValues: [{ label: 'Monto USDT', value: Math.min(gap, spotFree).toFixed(2) }] }
+          { copyValues: [{ label: 'Monto USDT', value: copyNumber(Math.min(gap, spotFree)) }] }
         );
       } else {
         pushStep(

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   Check,
@@ -9,7 +9,7 @@ import {
   Square,
 } from 'lucide-react';
 import type { AdSide, AppState, OperatingBankMode, WindDownTarget } from '../shared/types';
-import { fmtNum, fmtPrice, fmtUsdt, fmtVes, PHASE_META, PROFILE_META } from '../client/format';
+import { fmtNum, fmtPrice, fmtUsdt, fmtVes, parseAmount, PHASE_META, PROFILE_META } from '../client/format';
 import { AdBlueprintCards } from './AdBlueprintCards';
 
 const OPERATING_BANK_OPTIONS: Array<{ id: OperatingBankMode; label: string }> = [
@@ -69,6 +69,8 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 }) => {
   const [vesInput, setVesInput] = useState<string>(String(Math.round(state.balances.ves || 0)));
   const [vesDirty, setVesDirty] = useState(false);
+  const [vesPending, setVesPending] = useState<number | null>(null);
+  const [vesError, setVesError] = useState<string | null>(null);
   const [capInput, setCapInput] = useState<string>(
     state.inputs.sessionUsdtCap > 0 ? String(state.inputs.sessionUsdtCap) : ''
   );
@@ -85,7 +87,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [transferBusy, setTransferBusy] = useState(false);
 
-  const displayedVes = vesDirty ? vesInput : String(Math.round(state.balances.ves || 0));
+  const displayedVes = vesDirty
+    ? vesInput
+    : Math.round(state.balances.ves || 0).toLocaleString('es-VE');
   const displayedCap = capDirty
     ? capInput
     : state.inputs.sessionUsdtCap > 0
@@ -103,11 +107,24 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
   const handleVesSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const num = Number(displayedVes);
-    if (!Number.isFinite(num) || num < 0) return;
+    const num = parseAmount(displayedVes);
+    if (num == null || num < 0) {
+      setVesError('Monto inválido. Escribí el total en Bs, por ejemplo 390.000 o 390000.');
+      return;
+    }
+    setVesError(null);
+    setVesInput(num.toLocaleString('es-VE'));
+    setVesPending(num);
     onReconcileVes(num);
-    setVesDirty(false);
   };
+
+  useEffect(() => {
+    if (vesPending == null) return;
+    if (Math.abs((state.balances.ves || 0) - vesPending) < 0.01) {
+      setVesPending(null);
+      setVesDirty(false);
+    }
+  }, [state.balances.ves, vesPending]);
 
   const handleCapSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -543,15 +560,21 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               <form onSubmit={handleVesSubmit} className="flex items-center gap-2">
                 <input
                   id="cmd-ves-input"
-                  type="number"
-                  min={0}
-                  step={1000}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   value={displayedVes}
                   onChange={(e) => {
                     setVesInput(e.target.value);
                     setVesDirty(true);
+                    setVesError(null);
                   }}
-                  className="flex-1 bg-[#0B1016] border border-[#2C3D4F] rounded-md px-3 py-2 font-mono tabular-nums text-sm text-[#E6EDF5] focus:outline-none focus:border-sky-500"
+                  aria-invalid={Boolean(vesError)}
+                  aria-describedby={vesError ? 'cmd-ves-error' : undefined}
+                  placeholder="Ej: 390.000"
+                  className={`flex-1 bg-[#0B1016] border rounded-md px-3 py-2 font-mono tabular-nums text-sm text-[#E6EDF5] placeholder:text-[#6C7F93] focus:outline-none ${
+                    vesError ? 'border-rose-500/70 focus:border-rose-400' : 'border-[#2C3D4F] focus:border-sky-500'
+                  }`}
                 />
                 <button
                   type="submit"
@@ -561,6 +584,15 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   Reconciliar VES
                 </button>
               </form>
+              {vesError ? (
+                <p id="cmd-ves-error" className="text-[11px] text-rose-400">
+                  {vesError}
+                </p>
+              ) : (
+                <p className="text-[11px] text-[#6C7F93]">
+                  Total real en BDV. Acepta 390.000 o 390000. Pulsá Reconciliar VES o Enter.
+                </p>
+              )}
             </div>
 
             {/* 3. Optional Session USDT Cap Input (Right inside the same panel!) */}

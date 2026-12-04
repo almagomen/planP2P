@@ -16,7 +16,7 @@
     "start": "tsx server.ts --prod",
     "demo": "tsx server.ts --demo",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/server/strategy.test.ts"
+    "test": "tsx --test src/server/strategy.test.ts src/shared/format.test.ts"
   },
   "engines": {
     "node": ">=20"

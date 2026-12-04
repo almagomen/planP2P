@@ -18,6 +18,50 @@ export function fmtPrice(n: number | null | undefined): string {
   return Number(n).toFixed(2);
 }
 
+/**
+ * Acepta montos escritos a la venezolana o a la inglesa:
+ * "390.000" -> 390000, "390.000,50" -> 390000.5, "390,50" -> 390.5,
+ * "1,234.56" -> 1234.56. Devuelve null si no hay número.
+ */
+export function parseAmount(raw: string | number | null | undefined): number | null {
+  if (raw == null) return null;
+  let s = String(raw).trim();
+  if (!s) return null;
+  s = s.replace(/[^\d.,-]/g, '');
+  if (!s) return null;
+  const negative = s.startsWith('-');
+  s = s.replace(/-/g, '');
+  const hasComma = s.includes(',');
+  const hasDot = s.includes('.');
+
+  if (hasComma && hasDot) {
+    // El separador que aparece último es el decimal.
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(/,/g, '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (hasComma) {
+    const parts = s.split(',');
+    s = parts.length === 2 ? `${parts[0]}.${parts[1]}` : parts.join('');
+  } else if (hasDot) {
+    const parts = s.split('.');
+    if (parts.length > 2) {
+      // Varios puntos: separadores de miles.
+      s = parts.join('');
+    } else {
+      const [intPart, frac] = parts;
+      // "390.000" es 390000 en es-VE; "390.50" es decimal.
+      if (frac.length === 3 && intPart !== '' && intPart !== '0') {
+        s = `${intPart}${frac}`;
+      }
+    }
+  }
+
+  const n = Number(`${negative ? '-' : ''}${s}`);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function fmtUsdt(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(Number(n))) return '—';
   return `${fmtNum(n, 2)} USDT`;
